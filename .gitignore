@@ -15,3 +15,5 @@ gp_learning/bank_cone_sp0.7_bg3.npz
 gp_learning/bank_cone_sp0.7_bg0.npz
 gp_learning/literatura/
 pychord/
+\.pytest_cache/
+\.vscode/
