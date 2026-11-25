@@ -1,7 +1,7 @@
 todo:
 
 - uporządkować repo
-
+- pliki wynikowe .csv itp po co one?
 
 # pomysły
 - cos jakies charaktrystyki czestotliwosciowe dla pseudosymetrii porównać ze sobą
