@@ -2,7 +2,6 @@
 # Notatki rozmowa z dominikiem;
 
 
-
 nowa metoda zamiast hougha dla EBSD (pomiar całego patternu na ekranie), to ta dominika (ECP pomiar jasności w kole) -> mniejszy koszt obliczeniowy, tanie narzedzia dla mikrospów elektornowych
 
 
@@ -20,7 +19,8 @@ program, lubi dostać dużo wzórów do generacji na raz
 
 - udostepnic dane pomiarowe
 
-linia nazywa sie linią kikuchiego
+linia nazywa sie linią kikuchiego?
+
 
 ## Symulacja:
 

@@ -1,23 +1,18 @@
 todo:
 
-- ogarnąc program
+- uporządkować repo
 
-zrobić link do progrmau porotowanego
 
-- przeczytać artyukuły
+# pomysły
+- cos jakies charaktrystyki czestotliwosciowe dla pseudosymetrii porównać ze sobą
+- odpalic cone na pikselach na bin oraz nie bin -> (wygładzić/odsuzmić bin! -> np. mediana)
+- porównac to z GP na tym samym
 
-- zaczac robic eksperymenty -> czy goły GP da sb rade z uwzlednieniem abberacji 
-  
+
+
+
+# spatial GP
 
 bayesian spetial nodels INLA w python
 
 
-w wolnym czasie:
-- energoelektronika
-- maszyny elektryczne
-- geometric control
-
-anlogowa:
-https://www.youtube.com/@Lantertronics
-
-power & electri machines: MIT
