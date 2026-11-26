@@ -1,19 +1,16 @@
-\angles
-\__pycache__/
-\*.pt
-\*.npz
-gp_learning/model.pt
-gp_learning/real_results.npz
-gp_learning/real_results_part3.npz
-gp_learning/real_results_part2.npz
-gp_learning/mapfit_th40.524_sg0.28_bg3.npz
-gp_learning/mapfit_band21-60_th40.524_sg0.28.npz
-gp_learning/inversion_tests_truth.npz
-gp_learning/gp_ktn_th40.npz
-gp_learning/bank_cone_th40.0_sp0.7_bg3.npz
-gp_learning/bank_cone_sp0.7_bg3.npz
-gp_learning/bank_cone_sp0.7_bg0.npz
-gp_learning/literatura/
+# wyniki obliczeń — generowane przez scripts/ i notebooks/, nie trzymamy w gicie
+results/
+*.npz
+*.pt
+*_partial.npy
+
+# dane pomocnicze trzymane lokalnie
+data/angles/
+docs/literatura/
 pychord/
-\.pytest_cache/
-\.vscode/
+
+# python / narzędzia
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
