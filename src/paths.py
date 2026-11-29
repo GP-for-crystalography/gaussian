@@ -19,6 +19,7 @@ DESIGN = ROOT / "design"
 RESULTS = ROOT / "results"
 
 MASTER = Path(os.environ.get("ECHORD_MASTER", DATA / "masterKTN_014_01.h5"))
+# MASTER = Path(os.environ.get("ECHORD_MASTER", DATA / "masterKTN_015_s2_manual_align_cropped.h5"))
 MASTER_SLIM = DATA / "masterKTN_014_01_slim.h5"
 TIF_FULL = DATA / "KTN_014_s2_fin_crop_372x372.tif"
 TIF_BIN = DATA / "KTN_014_s2_fin_crop_372x372_bin_62x62.tif"
