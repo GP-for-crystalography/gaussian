@@ -167,3 +167,32 @@ def test_shared_latent_gp_recovers_loadings():
     assert np.allclose(r[1:], a[1:] / a[0], atol=0.008)
     mu, sd = gp.predict_latent(X)
     assert abs(np.corrcoef(mu, f)[0, 1]) > 0.95
+
+
+def test_residuals_vs_common_without_complete_pixels():
+    """KTN_015: rozproszone nieważne klatki — żaden piksel nie ma kompletu (np. po dt.shift_frames).
+    Profil wspólny ma powstać z wartości ważnych, a reszty mają być skończone."""
+    rng = np.random.default_rng(0)
+    H_, W_, n = 12, 12, 90
+    w = 2 * np.pi * np.arange(n) / n
+    prof = np.cos(3 * w) + 0.4 * np.sin(11 * w)
+    Y = 1000 + 200 * prof[None, None] + rng.normal(0, 5, (H_, W_, n))
+    valid = np.ones((H_, W_, n), bool)
+    for i in range(H_):
+        for j in range(W_):
+            valid[i, j, rng.choice(n, 3, replace=False)] = False       # każdy piksel ma 3 dziury
+    assert not valid.reshape(-1, n).all(1).any()
+    R, common = rd.residuals_vs_common(Y, valid)
+    assert np.all(np.isfinite(common)) and np.all(np.isfinite(R))
+    assert of.pearson(common, prof) > 0.99
+    assert np.abs(R[valid]).max() < 0.05                                 # reszty ~ szum
+
+
+def test_residuals_vs_common_empty_frame_raises():
+    Y = np.ones((4, 4, 20)) + np.arange(20)
+    valid = np.ones_like(Y, bool)
+    valid[..., 5] = False
+    valid[0, 0, :3] = False
+    valid[..., 0] &= np.eye(4, dtype=bool)          # < 10% kompletnych pikseli
+    with pytest.raises(ValueError), pytest.warns(UserWarning):
+        rd.residuals_vs_common(Y, valid)

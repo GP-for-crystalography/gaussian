@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import time
+import warnings
 
 import numpy as np
 from scipy.cluster.vq import kmeans2
@@ -129,7 +130,23 @@ def residuals_vs_common(Y, valid, common=None, n_bg_harm=0):
     H, W, n = Y.shape
     Z = _zscore_masked(Y, valid)
     if common is None:
-        common = np.median(Z.reshape(-1, n)[valid.reshape(-1, n).all(1)], axis=0)
+        Zf_, vf_ = Z.reshape(-1, n), valid.reshape(-1, n)
+        complete = vf_.all(1)
+        if complete.mean() >= 0.1:            # dość pikseli z kompletem klatek (np. KTN_014) — jak dotąd
+            common = np.median(Zf_[complete], axis=0)
+        else:
+            # rozproszone nieważne klatki (np. KTN_015, zwłaszcza po dt.shift_frames): mediana per klatka
+            # tylko po wartościach ważnych
+            empty = ~vf_.any(0)
+            if empty.any():
+                warnings.warn(f"residuals_vs_common: {empty.sum()} klatek bez żadnej ważnej wartości")
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                common = np.nanmedian(np.where(vf_, Zf_, np.nan), axis=0)
+    common = np.asarray(common, dtype=float)
+    if not np.all(np.isfinite(common)):
+        raise ValueError("residuals_vs_common: profil wspólny zawiera NaN/inf "
+                         f"({np.sum(~np.isfinite(common))} klatek) — brak ważnych wartości w tych klatkach")
     w = 2 * np.pi * np.arange(n) / n
     cols = [common, np.ones(n)]
     for k in range(1, n_bg_harm + 1):
@@ -303,15 +320,40 @@ def class_profiles(Y, valid, labels):
 # ==========================================================================
 # Dopasowanie mapy w trybie referencyjnym
 # ==========================================================================
+_FMV = None          # stan dla procesów potomnych fit_map_variants (fork: bez kopiowania przez pickle)
+
+
+def _fmv_init():
+    try:                                   # bez nadsubskrypcji: 1 wątek BLAS na proces
+        from threadpoolctl import threadpool_limits
+        threadpool_limits(1)
+    except ImportError:
+        pass
+
+
+def _fmv_one(p):
+    model, Yf, vf, g_ref, variants, sense, n_bg_harm, min_valid = _FMV
+    keep = vf[p]
+    if keep.sum() < min_valid:
+        return p, None
+    g0 = g_ref if g_ref.ndim == 2 else g_ref[p]
+    G, R, C = of.variant_scores(model, Yf[p], g0, variants, 0.0, sense,
+                                None if keep.all() else keep, n_bg_harm, return_cov=True)
+    return p, (G, R, C, int(keep.sum()))
+
+
 def fit_map_variants(model, Y, valid, pixels, g_ref, sense=+1, n_bg_harm=0, variants=None,
-                     checkpoint=None, every=100, min_valid=60, verbose=True):
+                     checkpoint=None, every=100, min_valid=60, verbose=True, n_jobs=1):
     """Dla każdego piksela z listy (indeksy płaskie) dopracowuje 6 wariantów V g_ref.
 
     Y (H, W, n), valid (H, W, n), g_ref (3,3) wspólne albo (H*W, 3, 3) na piksel.
     Wynik (słownik, tablice po WSZYSTKICH pikselach mapy, NaN gdzie nie liczono):
       G (P, V, 3, 3), R (P, V), C (P, V, 3, 3) — kowariancja [deg^2], n_keep (P,), done (P,).
     checkpoint: ścieżka .npz — zapis co `every` pikseli i wznowienie po przerwaniu.
+    n_jobs: liczba procesów (fork; Linux). 1 = jak dotąd, w jednym procesie. Wynik zgodny z n_jobs=1
+            do ~1e-7 (1 wątek BLAS na proces zmienia kolejność sumowania), decyzje wariantów te same.
     """
+    global _FMV
     H, W, n = Y.shape
     P = H * W
     variants = of.pseudo_variants() if variants is None else variants
@@ -327,16 +369,12 @@ def fit_map_variants(model, Y, valid, pixels, g_ref, sense=+1, n_bg_harm=0, vari
             print(f"[wznowienie] {out['done'].sum()} pikseli już policzonych z {checkpoint}")
     g_ref = np.asarray(g_ref)
     todo = [p for p in np.asarray(pixels).ravel() if not out["done"][p]]
+    _FMV = (model, Yf, vf, g_ref, variants, sense, n_bg_harm, min_valid)
     t0 = time.perf_counter()
-    for i, p in enumerate(todo):
-        keep = vf[p]
-        if keep.sum() >= min_valid:
-            g0 = g_ref if g_ref.ndim == 2 else g_ref[p]
-            G, R, C = of.variant_scores(model, Yf[p], g0, variants, 0.0, sense,
-                                        None if keep.all() else keep, n_bg_harm,
-                                        return_cov=True)
-            out["G"][p], out["R"][p], out["C"][p] = G, R, C
-            out["n_keep"][p] = keep.sum()
+
+    def store(i, p, res):
+        if res is not None:
+            out["G"][p], out["R"][p], out["C"][p], out["n_keep"][p] = res
         out["done"][p] = True
         if verbose and (i + 1) % every == 0:
             el = time.perf_counter() - t0
@@ -344,6 +382,18 @@ def fit_map_variants(model, Y, valid, pixels, g_ref, sense=+1, n_bg_harm=0, vari
                   flush=True)
         if checkpoint and (i + 1) % every == 0:
             np.savez_compressed(checkpoint, **out)
+
+    try:
+        if n_jobs is None or n_jobs <= 1 or len(todo) < 2:
+            for i, p in enumerate(todo):
+                store(i, *_fmv_one(p))
+        else:
+            import multiprocessing as mp_
+            with mp_.get_context("fork").Pool(int(n_jobs), initializer=_fmv_init) as pool:
+                for i, (p, res) in enumerate(pool.imap_unordered(_fmv_one, todo, chunksize=8)):
+                    store(i, p, res)
+    finally:
+        _FMV = None
     if checkpoint:
         np.savez_compressed(checkpoint, **out)
     return out

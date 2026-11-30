@@ -65,9 +65,15 @@ def scan_models(models, values, Y, G0, phi0=0.0, sense=+1, variants=None, mask=N
     return dict(thetas=values, R=R, logL=logL, Lbest=logL.max(2), vbest=logL.argmax(2), G=G)
 
 
+def _omega_step(Y, omega_step):
+    """Krok ω [deg]: podany albo wywnioskowany z liczby klatek (pełny obrót 360°)."""
+    return float(omega_step) if omega_step is not None else 360.0 / np.shape(Y)[-1]
+
+
 def theta_scan(mp, Y, G0, thetas, phi0=0.0, sense=+1, invert=False, sigma_conv_deg=0.0,
-               variants=None, mask=None, n_bg_harm=0, verbose=True):
-    """Skan theta. Y (P, 180), G0 (P, 3, 3); mask None / (n,) / (P, n).
+               variants=None, mask=None, n_bg_harm=0, verbose=True, omega_step=None):
+    """Skan theta. Y (P, n), G0 (P, 3, 3); mask None / (n,) / (P, n).
+    omega_step: krok ω [deg]; None -> 360 / n (pełny obrót, np. 180 klatek co 2°, 360 co 1°).
 
     Zwraca słownik:
       thetas (T,), R (T, P, V) — r każdego wariantu, logL (T, P, V),
@@ -75,16 +81,18 @@ def theta_scan(mp, Y, G0, thetas, phi0=0.0, sense=+1, invert=False, sigma_conv_d
       (względem G0: wariant v to V[v] @ G0[p]), G (T, P, 3, 3) — najlepsza orientacja.
     """
     thetas = np.asarray(thetas, float)
-    models = [of.ConeModel(mp, th, invert, sigma_conv_deg) for th in thetas]
+    step = _omega_step(Y, omega_step)
+    models = [of.ConeModel(mp, th, invert, sigma_conv_deg, omega_step=step) for th in thetas]
     return scan_models(models, thetas, Y, G0, phi0, sense, variants, mask, n_bg_harm, verbose,
                        name="theta")
 
 
 def sigma_scan(mp, Y, G0, theta, sigmas, phi0=0.0, sense=+1, invert=False, variants=None,
-               mask=None, n_bg_harm=0, verbose=True):
+               mask=None, n_bg_harm=0, verbose=True, omega_step=None):
     """Skan rozmycia wiązki sigma_conv przy ustalonym theta (np. po kalibracji theta)."""
     sigmas = np.asarray(sigmas, float)
-    models = [of.ConeModel(mp, theta, invert, s) for s in sigmas]
+    step = _omega_step(Y, omega_step)
+    models = [of.ConeModel(mp, theta, invert, s, omega_step=step) for s in sigmas]
     return scan_models(models, sigmas, Y, G0, phi0, sense, variants, mask, n_bg_harm, verbose,
                        name="sigma")
 

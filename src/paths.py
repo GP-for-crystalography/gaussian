@@ -24,6 +24,9 @@ MASTER_SLIM = DATA / "masterKTN_014_01_slim.h5"
 TIF_FULL = DATA / "KTN_014_s2_fin_crop_372x372.tif"
 TIF_BIN = DATA / "KTN_014_s2_fin_crop_372x372_bin_62x62.tif"
 TIF_015 = DATA / "KTN_015_s2_manual_align_cropped.tif"
+# wycinek 128x128 z KTN_015: wiersze 154:282, kolumny 132:260 (najmniejszy dryf rejestracji,
+# 99% czystych pikseli, ~5 pasków); 360 klatek co 1°
+TIF_015_CROP = DATA / "KTN_015_s2_crop128_y154_x132.tif"
 ANGLES_QUAT = DATA / "test_ang_quaterion.csv"
 
 RESULTS.mkdir(exist_ok=True)

@@ -1,0 +1,1 @@
+kontekst jest w docs/CONTEXT_eCHORD_KTN.md
