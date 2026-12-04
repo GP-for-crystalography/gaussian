@@ -7,6 +7,7 @@ wyników `results/real/<DATASET>/` — notebooki robią tam `os.chdir`, więc ws
 
 Kolejność: real_1 → real_2 → real_3 → real_4; każdy zapisuje stan (`state_<n>.npz`), który czytają następne.
 """
+
 import os
 
 import numpy as np
@@ -29,8 +30,8 @@ DATASETS = {
                          resid_bg_harm=3),
 }
 
-# DATASET = os.environ.get("REAL_DATASET", "KTN_014_bin")
-DATASET = os.environ.get("REAL_DATASET", "KTN_015_crop")
+DATASET = os.environ.get("REAL_DATASET", "KTN_014_bin")
+# DATASET = os.environ.get("REAL_DATASET", "KTN_015_crop")
 # DATASET = os.environ.get("REAL_DATASET", "KTN_014_full")
 
 
@@ -43,7 +44,7 @@ BIN = _d["bin"]
 RESID_BG_HARM = _d["resid_bg_harm"]   # harmoniki tła 1..K usuwane w resztach bez modelu (real_1)
 MASTER = str(paths.MASTER)
 
-SENSE, INVERT = +1, False          # umowne (niewyznaczalne z profili, lustra 4mm)
+SENSE, INVERT = -1, False          # umowne (niewyznaczalne z profili, lustra 4mm)
 # SENSE, INVERT = -1, False
 N_BG_HARM = 3                      # usuwane harmoniki tła w ω (symulacje: bez utraty informacji)
 SPACING, TOP_K, N_REFINE = 0.7, 5, 6
