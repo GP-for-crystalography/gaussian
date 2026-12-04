@@ -63,3 +63,16 @@ są 3 typy prac:
 podsumowanie i wnioski
 
 napisac: za swoje największe osiągnięcia autor uważa w bulletach ze
+
+
+# prezentacja
+
+na poczatku musi byc bang bo cie nikt nie bedzie słuchał 
+chcemy 5 min prezentacji -> max 7 slajdów 
+można mieć notatki na kartce
+
+
+1. zaczynamy od slajdy tytułowy -> bo musi byc nazwa
+2. kontekst -> czemu ten temat jest interesujacy i czemu to robilismy?
+3. co zrobiliśmy w krótki sposób -. wyniki, wykres, tabela, kilka bulletów (max 5 na slajd jedno linijkowe)
+4. 

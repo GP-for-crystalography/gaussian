@@ -1,0 +1,313 @@
+% This example uses the 'minted' package, so you need to run the compiler with 
+% the '-shell-escape' option, i.e.
+% 	pdflatex -shell-escape example.tex
+% Additionally, you must have the 'pygmentize' program installed, which is part of 
+% the 'Pygments' package (https://pygments.org/)
+
+\documentclass[aspectratio=1610, polish]{beamer} 
+% Jeśli chcesz otrzymać prezentację w języku polskim, to, powyżej, zamień „english” na „polish”
+\usepackage{babel}
+\makeatletter
+\@ifclasswith{beamer}{polish}{
+	\usepackage{polski}
+}
+\makeatother
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usepackage{listings} % We want to put listings
+\usepackage{minted}   % We want to put listings
+
+\mode<beamer>{ 	% In the 'beamer' mode
+	\definecolor{links}{HTML}{2A1B81}
+	\hypersetup{
+		pdfpagemode=FullScreen,                 % Enable Full screen mode
+		colorlinks,
+		linkcolor=,
+		urlcolor=links
+	}
+	\usetheme[parttitle=rightfooter]{AGH}       % Show part title in right footer
+	%\usetheme[nosidebar]{AGH}                  % Do not show sidebar on non-title slides
+	%\usetheme[nosidebar, margins=1em]{AGH}     % Do not show sidebar on non-title slides and set both margins (left / right) to 1em
+	%\usetheme[dark]{AGH}                       % Use dark background
+	%\usetheme[dark, parttitle=leftfooter]{AGH} % Use dark background and show part title in left footer
+}
+\mode<handout>{	% In the 'handout' mode
+	\hypersetup{pdfpagemode=None}		
+	\usepackage{pgfpages}
+	\pgfpagesuselayout{4 on 1}[a4paper,border shrink=5mm,landscape]	% Show 4 slides on 1 page
+	\pgfpageslogicalpageoptions{1}{border code=\pgfusepath{stroke}}
+	\pgfpageslogicalpageoptions{2}{border code=\pgfusepath{stroke}}
+	\pgfpageslogicalpageoptions{3}{border code=\pgfusepath{stroke}}
+	\pgfpageslogicalpageoptions{4}{border code=\pgfusepath{stroke}}
+  	\usetheme{boxes}
+  	\addheadbox{structure}{\quad\insertpart\hfill\insertsection\hfill\insertsubsection\qquad}          % Content of header
+ 	\addfootbox{structure}{\quad\insertshortauthor\hfill\insertframenumber\hfill\insertsubtitle\qquad} % Content of footer
+}
+
+\AtBeginPart{ % At begin part: display its name
+	\frame{\partpage}
+} 
+\author[Paweł Żuczek]{Paweł Żuczek\inst{1}\newline
+   {\scriptsize \href{mailto:pzuczek@student.agh.edu.pl}{pzuczek@student.agh.edu.pl}}
+}
+\date{}
+\iflanguage{polish}{
+	\title{Zastosowanie procesów gaussowskich w krystalografii}
+	\institute[AGH]{
+			Opiekun: prof. dr hab. inż. Jerzy Baranowski\inst{1}\newline
+			\newline
+
+
+			\inst{1}WEAIiIB\newline
+			Kraków\newline
+
+ 	}
+}{
+	\title{AGH Beamer Theme}
+	\institute[AGH]{
+			\inst{1}WEAIiIB\newline
+			Kraków\newline
+
+	}
+}
+%%%%%%%%%%% Configuration of the listings package %%%%%%%%%%%%%%%%%%%%%%%%%%
+% Source: https://en.wikibooks.org/wiki/LaTeX/Source_Code_Listings#Using_the_listings_package
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\lstset{ %
+  backgroundcolor=\color{white},   % choose the background color
+  basicstyle=\footnotesize,        % the size of the fonts that are used for the code
+  breakatwhitespace=false,         % sets if automatic breaks should only happen at whitespace
+  breaklines=true,                 % sets automatic line breaking
+  captionpos=b,                    % sets the caption-position to bottom
+  commentstyle=\color{green},      % comment style
+  deletekeywords={...},            % if you want to delete keywords from the given language
+  escapeinside={\%*}{*)},          % if you want to add LaTeX within your code
+  extendedchars=true,              % lets you use non-ASCII characters; for 8-bits encodings only, does not work with UTF-8
+  frame=single,	                   % adds a frame around the code
+  keepspaces=true,                 % keeps spaces in text, useful for keeping indentation of code (possibly needs columns=flexible)
+  keywordstyle=\color{blue},       % keyword style
+  morekeywords={*,...},            % if you want to add more keywords to the set
+  numbers=left,                    % where to put the line-numbers; possible values are (none, left, right)
+  numbersep=5pt,                   % how far the line-numbers are from the code
+  numberstyle=\tiny\color{gray},   % the style that is used for the line-numbers
+  rulecolor=\color{black},         % if not set, the frame-color may be changed on line-breaks within not-black text (e.g. comments (green here))
+  showspaces=false,                % show spaces everywhere adding particular underscores; it overrides 'showstringspaces'
+  showstringspaces=false,          % underline spaces within strings only
+  showtabs=false,                  % show tabs within strings adding particular underscores
+  stepnumber=2,                    % the step between two line-numbers. If it's 1, each line will be numbered
+  stringstyle=\color{cyan},        % string literal style
+  tabsize=2,	                   % sets default tabsize to 2 spaces
+  title=\lstname,                  % show the filename of files included with \lstinputlisting; also try caption instead of title
+                                   % needed if you want to use UTF-8 Polish chars
+  literate={ą}{{\k{a}}}1
+           {Ą}{{\k{A}}}1
+           {ę}{{\k{e}}}1
+           {Ę}{{\k{E}}}1
+           {ó}{{\'o}}1
+           {Ó}{{\'O}}1
+           {ś}{{\'s}}1
+           {Ś}{{\'S}}1
+           {ł}{{\l{}}}1
+           {Ł}{{\L{}}}1
+           {ż}{{\.z}}1
+           {Ż}{{\.Z}}1
+           {ź}{{\'z}}1
+           {Ź}{{\'Z}}1
+           {ć}{{\'c}}1
+           {Ć}{{\'C}}1
+           {ń}{{\'n}}1
+           {Ń}{{\'N}}1
+}
+%%%%%%%%%%% Configuration of the minted package %%%%%%%%%%%%%%%%%%%%%%%%%%
+\setminted[C++]{frame=single,linenos}
+
+%%%%%%%%%%%%%%%%%
+\begin{document}
+\maketitle
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Cel pracy}
+
+	% tutaj obrazek zdjęcie z mikroskopu
+	% obrazek schamtyczny kryształu -> ze wskazaniem na asymetrie c/a siec tetragonalna
+
+	\begin{itemize}
+		\item Materiał: KTN (KTa$_{1-x}$Nb$_x$O$_3$), kryształ \emph{pseudoregularny}, $c/a \approx 1.0023$.
+		\item Pomiar eCHORD: dla każdego piksela mapy dostajemy profil sygnału w funkcji kąta obrotu próbki.
+		\item Cel: z profilu wyznaczyć \textbf{orientację kryształu} i \textbf{domeny}, bez drogiego słownika ($\sim$8 h).
+		\item Pseudosymetria: każda orientacja ma 6 wariantów (3 osie $c$ $\times$ 2 polaryzacje), a ich profile różnią się tylko o $1-r\approx 0.02$--$0.04$.
+		\item Docelowo: analiza przestrzenna wyników procesami gaussowskimi.
+	\end{itemize}
+	\vspace{1em}
+	\textbf{Plan:} model do przodu $\to$ algorytm odwrotny $\to$ analiza danych $\to$ GP przestrzenny $\to$ co się udało, co nie.
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Pomiar eCHORD}
+	\small
+	\begin{columns}[T]
+		\begin{column}{0.32\textwidth}
+			\centering
+			\includegraphics[height=3.2cm,keepaspectratio]{img/pomiar_schem_dominik.png}\\
+			{\scriptsize Schemat mikroskopu}
+		\end{column}
+		\begin{column}{0.32\textwidth}
+			\centering
+			\includegraphics[height=3.2cm,keepaspectratio]{img/sciezka_stozka_S.pdf}\\
+			{\scriptsize Wzór dyfrakcyjny i okrąg, z którego bierzemy sygnał}
+		\end{column}
+		\begin{column}{0.32\textwidth}
+			\centering
+			\includegraphics[height=3.2cm,keepaspectratio]{img/profil.pdf}\\
+			{\scriptsize Przebieg sygnału eCHORD}
+		\end{column}
+	\end{columns}
+	\vspace{1em}
+	\begin{itemize}
+		\item Dla każdego piksela zbieramy sygnał z okręgu na wzorze dyfrakcyjnym w funkcji obrotu próbki $\omega$.
+		\item Dane: próbka pochylona o $\theta\approx 40^\circ$, 180 klatek co $2^\circ$, mapa $62\times62$ (binning $6\times6$ z $372\times372$).
+	\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Model do przodu}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\begin{itemize}
+				\item Symulacja jest prostsza niż odwrotność: orientacja $\to$ profil.
+				\item Master z EMsoftu (grupa P4mm, $a=0.3993$, $c=0.4002$ nm) próbkujemy po stożku wyznaczonym przez geometrię pomiaru.
+				\item Wynikiem jest profil $I(\omega)$ dla zadanej orientacji.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\centering
+			\includegraphics[width=0.9\textwidth]{../../results/figures/master_lambert_stereo.pdf}\\
+			{\scriptsize Master pattern (projekcja Lamberta)}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Algorytm odwrotny: profil $\to$ orientacja}
+	\begin{itemize}
+		\item Potrzebujemy odwrócenia modelu. Dwie wersje:
+		\begin{itemize}
+			\item \textbf{klasyczna} (cone): bank profili kanonicznych, korelacja po wszystkich $\varphi_1$ naraz przez FFT, potem dopasowanie nieliniowe (\texttt{refine}) i wybór jednego z 6 wariantów. Wykorzystuje symetrie problemu do przesiewania.
+			\item \textbf{ML}: emulator GP profili (torch), który naśladuje EMsoft. Pozwala też na spadek gradientowy.
+		\end{itemize}
+		\item Miara podobieństwa: korelacja Pearsona z eliminacją wzmocnienia i niskich harmonik tła (0--3).
+	\end{itemize}
+	\vspace{0.5em}
+	\centering
+	\begin{tikzpicture}[node distance=0.6cm, every node/.style={font=\small}, box/.style={draw, rounded corners, minimum height=0.9cm, inner sep=4pt, align=center}]
+		\node[box] (a) {profil\\piksela};
+		\node[box, right=of a] (b) {rzut: bez\\tła};
+		\node[box, right=of b] (c) {bank + FFT\\po $\varphi_1$};
+		\node[box, right=of c] (d) {\texttt{refine}\\(niepewność)};
+		\node[box, right=of d] (e) {6 wariantów\\$\to$ najlepszy};
+		\draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e);
+	\end{tikzpicture}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Wyniki na symulacjach}
+	\small
+	\centering
+	\includegraphics[height=3.5cm]{img/symulacje.pdf}
+	\begin{itemize}
+		\item Mediana błędu 0.005 / 0.009 / 0.018 / 0.029$^\circ$ dla SNR 20 / 10 / 5 / 3; czas $\approx$ 0.5 s na profil.
+		\item \textbf{Kąt pochylenia $\theta$ jest krytyczny}: błąd 0.2$^\circ$ zostawia 70--82\% poprawnych wariantów, 1$^\circ$ już tylko 27--33\%.
+		\item Emulator GP: $1-r\approx 0.03$, czyli tyle, ile różnica wariantów, i myli wariant w 28\% przypadków. Przy ustalonym masterze cone jest $\sim$10$\times$ szybszy i dokładniejszy. Emulator ma sens dopiero dla zmiennych parametrów (c/a, przesunięcia jonów).
+	\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Analiza danych: co widać}
+	\centering
+	\includegraphics[height=4.0cm]{img/mapy_pc1_klasy.pdf}
+	\begin{itemize}
+		\item Cała mapa ma \textbf{jedną orientację sieci}: każdy piksel koreluje z profilem medianowym na $r\approx0.995$.
+		\item Różnice widać dopiero w resztach: ukośne \textbf{paski} (kierunek $\approx 49^\circ$, okres 8--13 px). Wyróżniamy dwie populacje, matrycę i paski; pozostałe klasy to gładkie wygięcie i krawędzie.
+		\item Kalibracja z danych bez etykiet: $\hat\theta\approx 40.5^\circ$.
+	\end{itemize}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Dwie domeny, ale nie 6 wariantów}
+	\small
+	\begin{columns}[T]
+		\begin{column}{0.55\textwidth}
+			\centering
+			\includegraphics[width=0.95\textwidth]{img/profile_klas.pdf}
+		\end{column}
+		\begin{column}{0.45\textwidth}
+			\begin{itemize}
+				\item Profile matrycy i pasków różnią się o $1-r\approx0.003$--$0.005$.
+				\item W symulacji różnice wariantów to 0.02--0.04, czyli ok. 10$\times$ więcej.
+				\item Różnica paski $-$ matryca odpowiada \textbf{lekkiemu obrotowi sieci} ($\approx 0.09$--$0.12^\circ$), co jest zgodne z $c/a$ z mastera ($0.129^\circ$).
+				\item Dalszy podział na pseudosymetrie jest zbyt subtelny, żeby go wykryć w danych.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{GP przestrzenny}
+	\small
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\begin{itemize}
+				\item \textbf{SpatialGP}: anizotropowy Matérn 3/2 z kątem i dwiema długościami korelacji, czyli kierunek pasków i szerokość domen. Wynik: $\alpha\approx 48.6^\circ$, korelacja $\sim$2 px w poprzek i 30--40 px wzdłuż (LOO $r\approx 0.98$).
+				\item \textbf{SharedLatentGP}: jedno ukryte pole $f(x)$ napędza kilka map (PC1, składowe obrotu), co daje oś obrotu i mapę z niepewnością.
+				\item Ograniczenie: stacjonarny GP rozmywa skoki na ścianach, więc służy do wygładzania ciągłych miar, a nie do etykiet wariantów.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\centering
+			\includegraphics[width=\textwidth]{img/gp_ukryte_pole.pdf}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Co się udało, co nie}
+	\begin{columns}[T]
+		\begin{column}{0.5\textwidth}
+			\textbf{Udało się}
+			\begin{itemize}
+				\item Orientacja sieci i mapa; kalibracja $\theta$ bez etykiet (błąd $\le0.012^\circ$ w symulacji).
+				\item Dwie populacje (matryca, paski), ich obrót zgodny z $c/a$.
+				\item GP przestrzenny: kierunek i szerokość pasków.
+				\item Przesunięcia klatek $\delta(\omega)\sim\pm0.5$ px wykryte i częściowo skorygowane.
+			\end{itemize}
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\textbf{Nie udało się / otwarte}
+			\begin{itemize}
+				\item Globalny wariant niestabilny: V0 w pełnym widmie, V3 w paśmie 21--60.
+				\item Zgodność modelu z pomiarem: $r=0.63$ (0.79 w paśmie); to błąd mastera (brak Ta, podejrzane DW dla K), nie szum.
+				\item Rozróżnienie wariantów i polaryzacji; naprzemienności domen (ABAB) nie wykryto.
+				\item $\varphi_0$, sense, invert: potrzebny słownik.
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+%%%%%%%%%%%%%%%%
+\begin{frame}{Podsumowanie i dalsze kroki}
+	\begin{itemize}
+		\item Z profili eCHORD wyznaczamy orientację z dokładnością $\sim0.01$--$0.03^\circ$ (symulacje) i widzimy dwie populacje domen w danych rzeczywistych.
+		\item Przy ustalonym masterze klasyczny algorytm cone jest lepszy niż emulator GP.
+		\item GP przestrzenny dobrze opisuje strukturę pasków, ale rozmywa ściany.
+	\end{itemize}
+	\vspace{0.5em}
+	\textbf{Dalsze kroki}
+	\begin{itemize}
+		\item dane bez binningu ($372\times372$): ostre profile w poprzek ścian, czyste piksele paskowe,
+		\item kalibracja ($\varphi_0$, sense, invert, $\psi$) z orientacjami ze słownika,
+		\item dyskrepancja GP na niedopasowaniu modelu $b(\omega)$,
+		\item nowe mastery (c/a, przesunięcia jonów) i emulator GP po parametrach fizycznych, AFM jako niezależna maska pasków.
+	\end{itemize}
+\end{frame}
+
+\end{document}

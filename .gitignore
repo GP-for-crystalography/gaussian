@@ -8,6 +8,8 @@ results/
 data/angles/
 docs/literatura/
 pychord/
+data/raw/03_20_rot40_hiAMP_final_stack.tif
+
 
 # python / narzędzia
 __pycache__/

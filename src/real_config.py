@@ -16,14 +16,23 @@ import paths
 DATASETS = {
     # stos zbinowany 6×6 (62×62), 180 klatek co 2°; θ̂ ≈ 40.5° (CONTEXT)
     "KTN_014_bin": dict(tif=paths.TIF_BIN, omega_step=2.0, theta0=40.0,
-                        tif_full=None,          # paths.TIF_FULL: sekcja 19 (dane bez binningu, wolne)
+                        tif_full=paths.TIF_FULL,          # paths.TIF_FULL: sekcja 19 (dane bez binningu, wolne)
                         bin=6, resid_bg_harm=0),    # 0: jak w CONTEXT (odtwarzalność liczb)
+
+    "KTN_014_full": dict(tif=paths.TIF_FULL, omega_step=2.0, theta0=40.0,
+                        tif_full=paths.TIF_FULL,          # paths.TIF_FULL: sekcja 19 (dane bez binningu, wolne)
+                        bin=None, resid_bg_harm=0),    # 0: jak w CONTEXT (odtwarzalność liczb)
+                                                    
     # wycinek 128×128 z KTN_015 (wiersze 154:282, kolumny 132:260), 360 klatek co 1°; θ niepewne
     # resid_bg_harm=3: bez usunięcia tła reszty KTN_015 są zdominowane przez pionowe smugi (notebook 05)
     "KTN_015_crop": dict(tif=paths.TIF_015_CROP, omega_step=1.0, theta0=20.0, tif_full=None, bin=None,
                          resid_bg_harm=3),
 }
+
+# DATASET = os.environ.get("REAL_DATASET", "KTN_014_bin")
 DATASET = os.environ.get("REAL_DATASET", "KTN_015_crop")
+# DATASET = os.environ.get("REAL_DATASET", "KTN_014_full")
+
 
 _d = DATASETS[DATASET]
 TIF = str(_d["tif"])
@@ -35,6 +44,7 @@ RESID_BG_HARM = _d["resid_bg_harm"]   # harmoniki tła 1..K usuwane w resztach b
 MASTER = str(paths.MASTER)
 
 SENSE, INVERT = +1, False          # umowne (niewyznaczalne z profili, lustra 4mm)
+# SENSE, INVERT = -1, False
 N_BG_HARM = 3                      # usuwane harmoniki tła w ω (symulacje: bez utraty informacji)
 SPACING, TOP_K, N_REFINE = 0.7, 5, 6
 BANK_CACHE = "bank"
@@ -42,6 +52,9 @@ N_CAL_PER_QUAD = 10                # pikseli kalibracyjnych na ćwiartkę mapy
 K_CLUSTERS = 4
 BAND = [(21, 60)]                  # pasmo harmonik, w którym model zgadza się z pomiarem (KTN_014)
 SEED = 0
+# GP przestrzenny (dokładny, Cholesky N×N) liczymy tylko dla map do tylu pikseli; dla większych (np. KTN_014 bez
+# binningu, 372×372 = 138 tys. pikseli, macierz ~150 GB) komórki GP w real_1/real_2 są pomijane.
+GP_MAX_PIXELS = int(os.environ.get("REAL_GP_MAX_PIXELS", 20000))
 N_JOBS = max(1, min(8, (os.cpu_count() or 2) - 2))   # procesy do map (fit_map_variants); mniej, gdy brak RAM
 
 RUN_DIR = paths.RESULTS / "real" / DATASET

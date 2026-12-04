@@ -196,3 +196,23 @@ def test_residuals_vs_common_empty_frame_raises():
     valid[..., 0] &= np.eye(4, dtype=bool)          # < 10% kompletnych pikseli
     with pytest.raises(ValueError), pytest.warns(UserWarning):
         rd.residuals_vs_common(Y, valid)
+
+
+def test_fit_map_global_matches_truth(stack, tmp_path):
+    Y, _, raw = rd.load_stack(stack["path"])
+    v = rd.valid_mask(raw)
+    clean, _ = rd.clean_pixels(rd.quality_maps(Y, v))
+    rng = np.random.default_rng(2)
+    sel = rng.choice(np.flatnonzero(clean.ravel()), 6, replace=False)
+    mp = stack["model"].mp
+    model = of.ConeModel(mp, THETA_TRUE)
+    bank = of.build_bank(model, 2.0, n_bg_harm=0)
+    ck = tmp_path / "g.npz"
+    fit = rd.fit_map_global(model, bank, Y, v, sel, sense=SENSE, checkpoint=str(ck), every=3,
+                            verbose=False, n_jobs=2)
+    assert fit["done"][sel].all() and np.isfinite(fit["r"][sel]).all()
+    j, mis = rd.variant_index(fit["G"][sel], stack["g_ref"])
+    assert np.mean(j == stack["vidx"].ravel()[sel]) > 0.8
+    assert np.nanmax(mis) < 1.0
+    fit2 = rd.fit_map_global(model, bank, Y, v, sel, sense=SENSE, checkpoint=str(ck), verbose=False)
+    assert np.allclose(fit2["r"][sel], fit["r"][sel])

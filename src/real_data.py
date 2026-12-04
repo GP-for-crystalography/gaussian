@@ -399,6 +399,92 @@ def fit_map_variants(model, Y, valid, pixels, g_ref, sense=+1, n_bg_harm=0, vari
     return out
 
 
+_FMG = None          # stan dla procesów potomnych fit_map_global
+
+
+def _fmg_one(p):
+    model, bank, Yf, vf, sense, n_bg_harm, variants, top_k, n_refine, min_valid = _FMG
+    keep = vf[p]
+    if keep.sum() < min_valid:
+        return p, None
+    res = of.fit_profile(model, bank, Yf[p], 0.0, sense, mask=None if keep.all() else keep,
+                         top_k=top_k, variants=variants, n_refine=n_refine,
+                         n_bg_harm=n_bg_harm, score_variants=True)
+    return p, (res["g"], res["r"], res["dr"], res["dlogL"], res["variant_r"], int(keep.sum()))
+
+
+def fit_map_global(model, bank, Y, valid, pixels, sense=+1, n_bg_harm=0, variants=None,
+                   top_k=5, n_refine=6, checkpoint=None, every=100, min_valid=60,
+                   verbose=True, n_jobs=1):
+    """Pełne (globalne) dopasowanie orientacji KAŻDEGO piksela z listy, bez orientacji odniesienia:
+    bank + FFT po phi1, dopracowanie, 6 wariantów (of.fit_profile). ~0.4 s na piksel na rdzeń.
+
+    Wynik (tablice po WSZYSTKICH pikselach mapy, NaN gdzie nie liczono):
+      G (P, 3, 3), r (P,), dr (P,), dlogL (P,), variant_r (P, V), n_keep (P,), done (P,).
+    Orientacje są określone modulo symetria sześcienna (każdy piksel może dostać inną
+    reprezentację) — porównuj je przez of.misorientation_deg z odpowiednią grupą (C4 / D4 / O).
+    checkpoint: .npz, zapis co `every` pikseli i wznowienie po przerwaniu.
+    """
+    global _FMG
+    H, W, n = Y.shape
+    P = H * W
+    variants = of.pseudo_variants() if variants is None else variants
+    Yf, vf = Y.reshape(P, n), valid.reshape(P, n)
+    out = dict(G=np.full((P, 3, 3), np.nan), r=np.full(P, np.nan), dr=np.full(P, np.nan),
+               dlogL=np.full(P, np.nan), variant_r=np.full((P, len(variants)), np.nan),
+               n_keep=np.zeros(P, int), done=np.zeros(P, bool))
+    if checkpoint and os.path.exists(checkpoint):
+        d = np.load(checkpoint)
+        for k in out:
+            out[k] = d[k]
+        if verbose:
+            print(f"[wznowienie] {out['done'].sum()} pikseli już policzonych z {checkpoint}")
+    todo = [p for p in np.asarray(pixels).ravel() if not out["done"][p]]
+    _FMG = (model, bank, Yf, vf, sense, n_bg_harm, variants, top_k, n_refine, min_valid)
+    t0 = time.perf_counter()
+
+    def store(i, p, res):
+        if res is not None:
+            (out["G"][p], out["r"][p], out["dr"][p], out["dlogL"][p],
+             out["variant_r"][p], out["n_keep"][p]) = res
+        out["done"][p] = True
+        if verbose and (i + 1) % every == 0:
+            el = time.perf_counter() - t0
+            print(f"  {i + 1}/{len(todo)}  {el:.0f} s, zostało ~{el / (i + 1) * (len(todo) - i - 1):.0f} s",
+                  flush=True)
+        if checkpoint and (i + 1) % every == 0:
+            np.savez_compressed(checkpoint, **out)
+
+    try:
+        if n_jobs is None or n_jobs <= 1 or len(todo) < 2:
+            for i, p in enumerate(todo):
+                store(i, *_fmg_one(p))
+        else:
+            import multiprocessing as mp_
+            with mp_.get_context("fork").Pool(int(n_jobs), initializer=_fmv_init) as pool:
+                for i, (p, res) in enumerate(pool.imap_unordered(_fmg_one, todo, chunksize=4)):
+                    store(i, p, res)
+    finally:
+        _FMG = None
+    if checkpoint:
+        np.savez_compressed(checkpoint, **out)
+    return out
+
+
+def variant_index(G, g_ref, variants=None):
+    """Który wariant V_j g_ref odpowiada orientacji G (modulo C4): argmin_j mis_C4(G, V_j g_ref).
+    Zwraca (j (N,), mis [deg] (N,) — dezorientacja do tego wariantu = mały obrót sieci)."""
+    variants = of.pseudo_variants() if variants is None else variants
+    G = np.asarray(G).reshape(-1, 3, 3)
+    ok = np.isfinite(G).all((1, 2))
+    M = np.full((len(G), len(variants)), np.nan)
+    for j, V in enumerate(variants):
+        M[ok, j] = of.misorientation_deg(G[ok], np.broadcast_to(V @ g_ref, (ok.sum(), 3, 3)))
+    j = np.full(len(G), -1)
+    j[ok] = np.nanargmin(M[ok], axis=1)
+    return j, np.where(ok, np.nanmin(np.where(np.isnan(M), np.inf, M), axis=1), np.nan)
+
+
 def variant_decision(fit, n_eff=None):
     """Najlepszy wariant, marginesy i log-wiarygodności z wyniku fit_map_variants (P,).
     n_eff: liczba stopni swobody do logL (dla dopasowania w paśmie: projector_dof);
