@@ -21,12 +21,14 @@ from gpytorch.mlls import ExactMarginalLogLikelihood
 ACQ = {"logei": LogExpectedImprovement, "ei": ExpectedImprovement}
 
 
-def make_gp(train_X, train_Y, kernel="matern52", noise=1e-4, fit=True) -> SingleTaskGP:
-    """GP z jedną skalą długości (izotropowy). noise=None -> szum dopasowywany."""
+def make_gp(train_X, train_Y, kernel="matern52", noise=1e-4, fit=True, ard=False) -> SingleTaskGP:
+    """GP z jedną skalą długości (izotropowy) albo osobną na wymiar (ard=True).
+    noise=None -> szum dopasowywany."""
+    ard_dims = train_X.shape[-1] if ard else None
     if kernel == "matern52":
-        covar_module = ScaleKernel(MaternKernel(nu=2.5))
+        covar_module = ScaleKernel(MaternKernel(nu=2.5, ard_num_dims=ard_dims))
     elif kernel == "rbf":
-        covar_module = ScaleKernel(RBFKernel())
+        covar_module = ScaleKernel(RBFKernel(ard_num_dims=ard_dims))
     else:
         raise ValueError(f"Nieznany kernel: {kernel}")
 
@@ -46,7 +48,7 @@ def _eval(objective, X: torch.Tensor) -> torch.Tensor:
 
 
 def run_bo(objective, candidates, n_init=20, budget=200, acq="logei", seed=0,
-           kernel="matern52", noise=1e-4, verbose=False) -> dict:
+           kernel="matern52", noise=1e-4, ard=False, init_idx=None, verbose=False) -> dict:
     """BO na skończonym zbiorze kandydatów; budget = łączna liczba ewaluacji (ze startowymi).
 
     Zwraca słownik:
@@ -66,8 +68,12 @@ def run_bo(objective, candidates, n_init=20, budget=200, acq="logei", seed=0,
     budget = min(budget, n_cand)
 
     # punkty startowe: losowe indeksy (spirala Fibonacciego jest uporządkowana od bieguna)
-    g = torch.Generator().manual_seed(seed)
-    idx = torch.randperm(n_cand, generator=g)[:n_init].tolist()
+    if init_idx is not None:                     # własne punkty startowe (np. siatka 3x3)
+        idx = [int(i) for i in init_idx]
+        n_init = len(idx)
+    else:
+        g = torch.Generator().manual_seed(seed)
+        idx = torch.randperm(n_cand, generator=g)[:n_init].tolist()
     X = candidates[idx]
     Y = _eval(objective, X)
 
@@ -79,8 +85,8 @@ def run_bo(objective, candidates, n_init=20, budget=200, acq="logei", seed=0,
         t0 = time.perf_counter()
 
         # 1. GP na wszystkich dotychczasowych punktach
-        model = make_gp(X, Y, kernel=kernel, noise=noise)
-        lengthscale.append(model.covar_module.base_kernel.lengthscale.item())
+        model = make_gp(X, Y, kernel=kernel, noise=noise, ard=ard)
+        lengthscale.append(model.covar_module.base_kernel.lengthscale.detach().numpy().ravel())
 
         # 2. akwizycja na kandydatach (q = 1 -> kształt (N, 1, d)), bez sprawdzonych
         with torch.no_grad():
@@ -99,7 +105,7 @@ def run_bo(objective, candidates, n_init=20, budget=200, acq="logei", seed=0,
         times.append(time.perf_counter() - t0)
         if verbose:
             print(f"[{it + 1}/{budget}] best = {Y.max().item():.4f}, "
-                  f"l = {lengthscale[-1]:.4f}, {times[-1]:.2f} s")
+                  f"l = {np.round(lengthscale[-1], 4)}, {times[-1]:.2f} s")
 
     Yf = Y.squeeze(-1)
     return {
@@ -107,8 +113,9 @@ def run_bo(objective, candidates, n_init=20, budget=200, acq="logei", seed=0,
         "X": X.numpy(),
         "Y": Yf.numpy(),
         "best_so_far": torch.cummax(Yf, dim=0).values.numpy(),
-        "lengthscale": np.asarray(lengthscale),
+        "lengthscale": np.asarray(lengthscale).squeeze(),   # (iteracje,) albo (iteracje, d)
         "times": np.asarray(times),
+        "model": model if budget > n_init else None,          # ostatni GP (do gp_peak)
     }
 
 
