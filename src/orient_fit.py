@@ -31,7 +31,7 @@ from scipy import fft as sfft
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
-import echord_cone as ec
+import src.echord_cone as ec
 
 
 # ==========================================================================
@@ -133,7 +133,7 @@ def canonical_candidates(spacing_deg=0.7, n_fold=4):
 
     Kierunek normalnej próbki w układzie kryształu: g z = (s2 sPhi, c2 sPhi, cPhi), więc (Phi, phi2)
     to współrzędne sferyczne. Obrót C4 wokół z kryształu przesuwa phi2 o 90°, więc wystarcza
-    phi2 w [0, 360/n_fold). Pełny zakres Phi (0–180°): faza niecentrosymetryczna.
+    phi2 w [0, 360/n_fold). Pełny zakres Phi (0-180°): faza niecentrosymetryczna.
     """
     n_full = int(np.ceil(4 * np.pi / np.deg2rad(spacing_deg) ** 2))
     i = np.arange(n_full) + 0.5
@@ -411,6 +411,7 @@ def shift_correlation(bank: Bank, y, omega, phi0, sense, mask=None, rows=None):
     dot = sfft.irfft(Cy[None, :] * np.conj(bank._FF[rows]), n=M, workers=-1)   # sum (y-ȳ) F
     vary = np.sum((yk - yk.mean()) ** 2)
     return dot / np.sqrt(varF * vary)
+
 
 
 def global_search(bank: Bank, y, omega, phi0, sense, mask=None, top_k=5, min_sep_deg=3.0,
